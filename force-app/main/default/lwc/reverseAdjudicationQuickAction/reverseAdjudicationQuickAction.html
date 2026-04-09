@@ -1,0 +1,138 @@
+<template>
+    <!-- Modal Container -->
+    <template if:true={showModal}>
+        <div class="reverse-modal-overlay">
+            <div class="reverse-modal-container">
+                
+                <!-- Modal Header -->
+                <div class="reverse-modal-header">
+                    <div class="header-icon-section">
+                        <lightning-icon icon-name="utility:undo" size="small" class="header-icon"></lightning-icon>
+                        <h2 class="modal-title">Reverse Adjudication</h2>
+                    </div>
+                    <template if:true={caseNumber}>
+                        <div class="case-info">Case {caseNumber}</div>
+                    </template>
+                </div>
+
+                <!-- Modal Content -->
+                <div class="reverse-modal-content">
+                    
+                    <!-- Loading State -->
+                    <template if:true={isLoading}>
+                        <div class="loading-container">
+                            <lightning-spinner alternative-text="Loading..." size="medium"></lightning-spinner>
+                            <p class="loading-text">Checking eligibility...</p>
+                        </div>
+                    </template>
+
+                    <!-- Cannot Reverse - Already Transferred -->
+                    <template if:false={isLoading}>
+                        <template if:false={canReverse}>
+                            <div class="blocked-container">
+                                <!-- PERMISSION DENIED - Not an admin -->
+                                <template if:false={isAdmin}>
+                                    <div class="blocked-icon">
+                                        <lightning-icon icon-name="utility:lock" size="large" variant="error"></lightning-icon>
+                                    </div>
+
+                                    <h3 class="blocked-title">Access Denied</h3>
+
+                                    <div class="blocked-message">
+                                        <p class="reason-text">Only System Administrators, Medivest Claims users, or users with Medivest Multi-Department Permission Set can reverse adjudication.</p>
+                                    </div>
+
+                                    <div class="help-section">
+                                        <p class="help-title">Need to reverse this adjudication?</p>
+                                        <ul class="help-list">
+                                            <li>Contact your System Administrator or request the Medivest Multi-Department Permission Set</li>
+                                        </ul>
+                                    </div>
+                                </template>
+
+                                <!-- OTHER BLOCKING REASONS (NetSuite transfer, etc.) -->
+                                <template if:true={isAdmin}>
+                                    <div class="blocked-icon">
+                                        <lightning-icon icon-name="utility:ban" size="large" variant="error"></lightning-icon>
+                                    </div>
+
+                                    <h3 class="blocked-title">Cannot Reverse Adjudication</h3>
+
+                                    <div class="blocked-message">
+                                        <p class="reason-text">{eligibilityReason}</p>
+                                    </div>
+
+                                    <!-- Show NetSuite status if available -->
+                                    <template if:true={netsuiteStatus}>
+                                        <div class="info-box error-box">
+                                            <div class="info-row">
+                                                <span class="info-label">NetSuite Status:</span>
+                                                <span class="info-value error-text">{netsuiteStatus}</span>
+                                            </div>
+                                        </div>
+                                    </template>
+
+                                    <!-- Help section - only show if transferred -->
+                                </template>
+                            </div>
+                        </template>
+
+                        <!-- Can Reverse - Show Form -->
+                        <template if:true={canReverse}>
+                            <div class="reverse-form-container">
+                                
+                                <!-- Current Status Info -->
+                                <div class="info-box success-box">
+                                    <h3 class="info-title">Current Status</h3>
+                                    <div class="info-row">
+                                        <span class="info-label">NetSuite Status:</span>
+                                        <span class="info-value success-text">{netsuiteStatusDisplay} ✓</span>
+                                    </div>
+                                </div>
+
+                                <!-- Warning Box -->
+                                <div class="warning-box">
+                                    <div class="warning-header">
+                                        <lightning-icon icon-name="utility:warning" size="small" variant="warning"></lightning-icon>
+                                        <span class="warning-title">Warning</span>
+                                    </div>
+                                    <p class="warning-text">This action will:</p>
+                                    <ul class="warning-list">
+                                        <li>Reset adjudication amounts</li>
+                                        <li>Unlock the record for editing</li>
+                                        <li>Require re-adjudication</li>
+                                    </ul>
+                                </div>
+
+                            </div>
+                        </template>
+                    </template>
+
+                </div>
+
+                <!-- Modal Footer -->
+                <div class="reverse-modal-footer">
+                    <lightning-button
+                        label="Cancel"
+                        onclick={handleCancel}
+                        disabled={isProcessing}
+                        class="cancel-button">
+                    </lightning-button>
+                    
+                    <template if:true={canReverse}>
+                        <lightning-button
+                            variant="destructive"
+                            label={reverseButtonLabel}
+                            onclick={handleReverse}
+                            disabled={isReverseDisabled}
+                            icon-name="utility:undo"
+                            class="reverse-button">
+                        </lightning-button>
+                    </template>
+                </div>
+
+            </div>
+        </div>
+    </template>
+</template>
+
